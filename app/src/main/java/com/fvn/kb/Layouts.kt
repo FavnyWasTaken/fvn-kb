@@ -1,7 +1,7 @@
 package com.fvn.kb
 
 enum class Kind {
-    CHAR, TAB, BACKSPACE, CAPS, SHIFT, ENTER, SYM1, SYM2, ALPHA, NUMPAD, LANG, SPACE, LEFT, RIGHT
+    CHAR, TAB, BACKSPACE, CAPS, SHIFT, ENTER, SYM1, SYM2, ALPHA, NUMPAD, LANG, SPACE, LEFT, RIGHT, SPACER
 }
 
 enum class Layer {
@@ -13,86 +13,87 @@ class Key(
     val label: String = "",
     val hint: String = "",
     val weight: Float = 1f,
-    val flex: Boolean = false,
     val enLabel: String? = null,
     val popup: List<String> = emptyList()
 )
 
 object Layouts {
-    private fun c(label: String, hint: String = "") = Key(Kind.CHAR, label, hint)
+    private const val KR = 0.06944f
+    private const val KE = 0.08065f
 
-    private fun f(kind: Kind) = Key(kind, flex = true)
+    private fun c(label: String, weight: Float, hint: String = "") = Key(Kind.CHAR, label, hint, weight)
 
-    private fun w(kind: Kind, weight: Float) = Key(kind, weight = weight)
+    private fun k(kind: Kind, weight: Float) = Key(kind, weight = weight)
 
-    private fun chars(text: String) = text.map { c(it.toString()) }
+    private fun chars(text: String, weight: Float) = text.map { c(it.toString(), weight) }
 
-    private fun numbered(text: String) = text.mapIndexed { i, ch -> c(ch.toString(), ((i + 1) % 10).toString()) }
+    private fun numbered(text: String, weight: Float) =
+        text.mapIndexed { i, ch -> c(ch.toString(), weight, ((i + 1) % 10).toString()) }
 
     private val bottom = listOf(
-        w(Kind.SYM1, 1.8f),
-        w(Kind.LANG, 1.3f),
-        f(Kind.SPACE),
-        w(Kind.LEFT, 1f),
-        w(Kind.RIGHT, 1f),
-        w(Kind.SYM1, 1.8f)
+        k(Kind.SYM1, 0.1561f),
+        k(Kind.LANG, 0.0808f),
+        k(Kind.SPACE, 0.5259f),
+        k(Kind.LEFT, 0.0780f),
+        k(Kind.RIGHT, 0.0784f),
+        k(Kind.SYM1, 0.0808f)
     )
 
     private val bottomSymbols = listOf(
-        w(Kind.ALPHA, 1.8f),
-        w(Kind.NUMPAD, 1.3f),
-        f(Kind.SPACE),
-        w(Kind.LEFT, 1f),
-        w(Kind.RIGHT, 1f),
-        w(Kind.ALPHA, 1.8f)
+        k(Kind.ALPHA, 0.1184f),
+        k(Kind.NUMPAD, 0.1185f),
+        k(Kind.SPACE, 0.5259f),
+        k(Kind.LEFT, 0.0780f),
+        k(Kind.RIGHT, 0.0784f),
+        k(Kind.ALPHA, 0.0808f)
     )
 
     private val ru = listOf(
         listOf(
-            f(Kind.TAB),
-            c("й", "1"), c("ц", "2"), c("у", "3"), c("к", "4"),
-            Key(Kind.CHAR, "е", "5", popup = listOf("ё", "е", "5")),
-            c("н", "6"), c("г", "7"), c("ш", "8"), c("щ", "9"), c("з", "0"),
-            c("х"), c("ъ"),
-            f(Kind.BACKSPACE)
+            k(Kind.TAB, 0.0833f),
+            c("й", KR, "1"), c("ц", KR, "2"), c("у", KR, "3"), c("к", KR, "4"),
+            Key(Kind.CHAR, "е", "5", KR, popup = listOf("ё", "е", "5")),
+            c("н", KR, "6"), c("г", KR, "7"), c("ш", KR, "8"), c("щ", KR, "9"), c("з", KR, "0"),
+            c("х", KR), c("ъ", KR),
+            k(Kind.BACKSPACE, 0.0833f)
         ),
-        listOf(w(Kind.CAPS, 1.6f)) + chars("фывапролджэ") + listOf(f(Kind.ENTER)),
-        listOf(f(Kind.SHIFT)) + chars("ячсмитьбю,.") + listOf(f(Kind.SHIFT)),
+        listOf(k(Kind.CAPS, 0.1007f)) + chars("фывапролджэ", KR) + listOf(k(Kind.ENTER, 0.1354f)),
+        listOf(k(Kind.SHIFT, 0.1354f)) + chars("ячсмитьбю,.", KR) + listOf(k(Kind.SHIFT, 0.1007f)),
         bottom
     )
 
     private val en = listOf(
-        listOf(f(Kind.TAB)) + numbered("qwertyuiop") + listOf(f(Kind.BACKSPACE)),
-        listOf(w(Kind.CAPS, 2.3f)) + chars("asdfghjkl") + listOf(f(Kind.ENTER)),
-        listOf(f(Kind.SHIFT)) + chars("zxcvbnm,.") + listOf(f(Kind.SHIFT)),
+        listOf(k(Kind.TAB, 0.0968f)) + numbered("qwertyuiop", KE) + listOf(k(Kind.BACKSPACE, 0.0968f)),
+        listOf(k(Kind.CAPS, 0.1169f)) + chars("asdfghjkl", KE) + listOf(k(Kind.ENTER, 0.1573f)),
+        listOf(k(Kind.SHIFT, 0.1573f)) + chars("zxcvbnm,.", KE) + listOf(k(Kind.SHIFT, 0.1169f)),
         bottom
     )
 
     private val symbols1 = listOf(
-        listOf(f(Kind.TAB)) + chars("1234567890") + listOf(f(Kind.BACKSPACE)),
+        listOf(k(Kind.TAB, 0.0968f)) + chars("1234567890", KE) + listOf(k(Kind.BACKSPACE, 0.0968f)),
         listOf(
-            w(Kind.CAPS, 2.3f),
-            c("@"), c("#"),
-            Key(Kind.CHAR, "₽", enLabel = "\$"),
-            c("_"), c("&"), c("-"), c("+"), c("("), c(")"),
-            f(Kind.ENTER)
+            k(Kind.CAPS, 0.1169f),
+            c("@", KE), c("#", KE),
+            Key(Kind.CHAR, "₽", weight = KE, enLabel = "\$"),
+            c("_", KE), c("&", KE), c("-", KE), c("+", KE), c("(", KE), c(")", KE),
+            k(Kind.ENTER, 0.1573f)
         ),
-        listOf(w(Kind.SYM2, 1.8f)) + chars("*\"':;!?,./"),
+        listOf(k(Kind.SYM2, 0.1573f)) + chars("*\"':;!?,./", KE) + listOf(k(Kind.SPACER, 0.0362f)),
         bottomSymbols
     )
 
     private val symbols2 = listOf(
-        listOf(f(Kind.TAB)) + chars("~`|•√π÷×§∆") + listOf(f(Kind.BACKSPACE)),
-        listOf(w(Kind.CAPS, 2.3f)) + chars("£€\$¢^°={}") + listOf(f(Kind.ENTER)),
-        listOf(w(Kind.SYM1, 1.8f)) + chars("%©®™✓[]<>\\"),
+        listOf(k(Kind.TAB, 0.0968f)) + chars("~`|•√π÷×§∆", KE) + listOf(k(Kind.BACKSPACE, 0.0968f)),
+        listOf(k(Kind.CAPS, 0.1169f)) + chars("£€\$¢^°={}", KE) + listOf(k(Kind.ENTER, 0.1573f)),
+        listOf(k(Kind.SYM1, 0.1573f)) + chars("%©®™✓[]<>\\", KE) + listOf(k(Kind.SPACER, 0.0362f)),
         bottomSymbols
     )
 
     private val numpad = listOf(
-        listOf(c("1"), c("2"), c("3"), c("+"), c("-")),
-        listOf(c("4"), c("5"), c("6"), c("*"), c("/")),
-        listOf(c("7"), c("8"), c("9"), c("="), Key(Kind.ALPHA)),
-        listOf(c("."), c("0"), Key(Kind.BACKSPACE), Key(Kind.SPACE), Key(Kind.ENTER))
+        listOf(c("1", 0.2f), c("2", 0.2f), c("3", 0.2f), c("+", 0.2f), c("-", 0.2f)),
+        listOf(c("4", 0.2f), c("5", 0.2f), c("6", 0.2f), c("*", 0.2f), c("/", 0.2f)),
+        listOf(c("7", 0.2f), c("8", 0.2f), c("9", 0.2f), c("=", 0.2f), k(Kind.ALPHA, 0.2f)),
+        listOf(c(".", 0.2f), c("0", 0.2f), k(Kind.BACKSPACE, 0.2f), k(Kind.SPACE, 0.2f), k(Kind.ENTER, 0.2f))
     )
 
     fun rows(layer: Layer): List<List<Key>> = when (layer) {

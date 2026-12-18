@@ -41,10 +41,16 @@ class KeyboardService : InputMethodService() {
 
     private fun onClip() {
         val clip = clipboard.primaryClip ?: return
-        if (clip.itemCount == 0 || !clip.description.hasMimeType("text/*")) return
-        val text = clip.getItemAt(0).text?.toString() ?: return
+        if (clip.itemCount == 0 || clip.description?.hasMimeType("text/*") != true) return
+        val text = clip.getItemAt(0).coerceToText(this)?.toString() ?: return
         store.add(text)
         keyboard?.onClipboardChanged()
+    }
+
+    fun isSearchAction(): Boolean {
+        val options = info?.imeOptions ?: 0
+        return (options and EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0 &&
+            (options and EditorInfo.IME_MASK_ACTION) == EditorInfo.IME_ACTION_SEARCH
     }
 
     fun commit(text: String) {
