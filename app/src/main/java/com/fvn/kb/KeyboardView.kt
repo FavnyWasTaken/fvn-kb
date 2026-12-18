@@ -64,7 +64,7 @@ class KeyboardView(
         addView(panel, FrameLayout.LayoutParams(MATCH, dp(ROW_DP * 4 + 4), Gravity.BOTTOM))
 
         styleToolbar()
-        buildLayer()
+        renderLayer()
     }
 
     private fun dp(value: Int) = Ui.dp(service, value)
@@ -80,7 +80,7 @@ class KeyboardView(
         shift = false
         caps = false
         layer = lang
-        buildLayer()
+        renderLayer()
     }
 
     fun onClipboardChanged() {
@@ -124,7 +124,7 @@ class KeyboardView(
         else -> 0
     }
 
-    private fun buildLayer() {
+    private fun renderLayer() {
         dismissPopup()
         rowsHost.removeAllViews()
         holders.clear()
@@ -210,7 +210,7 @@ class KeyboardView(
 
     private fun switchTo(target: Layer) {
         layer = target
-        buildLayer()
+        renderLayer()
     }
 
     private fun consumeShift() {
