@@ -20,7 +20,7 @@
 
 ## What is this
 
-`fvn-kb` is a lightweight Android keyboard built on the pure Android SDK (`InputMethodService`). No Jetpack Compose, no AppCompat, no Material, no external libs. Every shape and icon is drawn via code (`GradientDrawable` + vector XML). After R8 shrinking, the release APK weighs just **166 KB**.
+`fvn-kb` is a lightweight Android keyboard built on the pure Android SDK (`InputMethodService`). No Jetpack Compose, no AppCompat, no Material, no external libs. Every shape and icon is drawn via code (`GradientDrawable` + vector XML). After R8 shrinking, the release APK weighs just **162 KB**.
 
 > [!NOTE]
 > It intentionally ships with **only two languages: Russian (RU) and English (EN)**. And tbh, there's **no app UI, no settings screen, and no launcher icon** — just the keyboard itself.
@@ -31,7 +31,7 @@
 
 | What | Details |
 | :--- | :--- |
-| **Size** | Release APK is **166 KB** (R8 + `shrinkResources`) |
+| **Size** | Release APK is **162 KB** (R8 + `shrinkResources`) |
 | **Languages** | Only **RU** and **EN** |
 | **Layout** | 4-row tablet grid matched to Gboard proportions, dark theme (`#1E1F21` / `#38393B` / `#454746` / `#A8C8FB`) |
 | **Numbers** | No extra 5th row — digits `1–0` are tucked as hints on the top row (`й–з` / `q–p`) and typed via long-press |
