@@ -218,25 +218,25 @@ class KeyboardView(
         holder.label.maxLines = if (key.kind == Kind.NUMPAD) 2 else 1
         holder.label.setLineSpacing(0f, 0.85f)
         val textSize = when (key.kind) {
-            Kind.CHAR -> 21f
-            Kind.NUMPAD -> 12f
-            else -> 14f
+            Kind.CHAR -> 25f
+            Kind.NUMPAD -> 13f
+            else -> 16f
         }
         holder.label.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize)
         holder.view.addView(holder.label, FrameLayout.LayoutParams(MATCH, MATCH))
         val icon = holder.icon
         if (icon != null) {
-            val size = if (key.kind == Kind.ENTER) dp(24) else dp(22)
+            val size = if (key.kind == Kind.ENTER) dp(28) else dp(26)
             icon.setImageResource(iconFor(key.kind))
             holder.view.addView(icon, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
         }
         if (key.hint.isNotEmpty()) {
             val hint = TextView(service)
             hint.text = key.hint
-            hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             hint.setTextColor(Ui.HINT)
             val params = FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.END)
-            params.setMargins(0, dp(3), dp(6), 0)
+            params.setMargins(0, dp(2), dp(5), 0)
             holder.view.addView(hint, params)
         }
         holders.add(holder)
