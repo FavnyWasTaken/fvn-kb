@@ -36,6 +36,9 @@ class KeyboardView(
         hidePanel()
     }
     private val holders = mutableListOf<Holder>()
+    private val rowHolders = mutableListOf<List<Holder>>()
+    private val rowViews = mutableListOf<View>()
+    private val touchHandler = HitboxTouch()
     private var layer = Layer.RU
     private var lang = Layer.RU
     private var shift = false
@@ -106,6 +109,7 @@ class KeyboardView(
 
         rowsHost.orientation = LinearLayout.VERTICAL
         rowsHost.setPadding(0, dp(ROWS_TOP_DP), 0, dp(ROWS_BOTTOM_DP))
+        rowsHost.setOnTouchListener(touchHandler)
         content.addView(rowsHost, LinearLayout.LayoutParams(MATCH, dp(ROWS_HEIGHT_DP)))
         addView(content, FrameLayout.LayoutParams(MATCH, WRAP))
 
@@ -119,11 +123,13 @@ class KeyboardView(
     private fun dp(value: Int) = Ui.dp(service, value)
 
     override fun onDetachedFromWindow() {
+        touchHandler.clearAll()
         ui.removeCallbacksAndMessages(null)
         super.onDetachedFromWindow()
     }
 
     fun reset() {
+        touchHandler.clearAll()
         hidePanel()
         dismissPopup()
         shift = false
@@ -141,6 +147,7 @@ class KeyboardView(
     }
 
     private fun showPanel() {
+        touchHandler.clearAll()
         dismissPopup()
         panel.refresh()
         panel.visibility = View.VISIBLE
@@ -176,24 +183,36 @@ class KeyboardView(
     }
 
     private fun renderLayer() {
+        touchHandler.clearAll()
         dismissPopup()
         rowsHost.removeAllViews()
         holders.clear()
+        rowHolders.clear()
+        rowViews.clear()
         val rows = Layouts.rows(layer)
         for (i in rows.indices) {
             val row = rows[i]
+            val currentHolders = mutableListOf<Holder>()
             val views = row.map { key ->
-                if (key.kind == Kind.SPACER) View(service) else buildKey(key)
+                if (key.kind == Kind.SPACER) {
+                    View(service)
+                } else {
+                    val holder = buildKey(key)
+                    currentHolders.add(holder)
+                    holder.view
+                }
             }
             val line = KeyRow(row, views)
             val params = LinearLayout.LayoutParams(MATCH, dp(ROW_DP))
             if (i > 0) params.topMargin = dp(ROW_GAP_DP)
             rowsHost.addView(line, params)
+            rowHolders.add(currentHolders)
+            rowViews.add(line)
         }
         refresh()
     }
 
-    private fun buildKey(key: Key): View {
+    private fun buildKey(key: Key): Holder {
         val holder = Holder(key)
         holder.label.gravity = Gravity.CENTER
         holder.label.maxLines = if (key.kind == Kind.NUMPAD) 2 else 1
@@ -220,9 +239,42 @@ class KeyboardView(
             params.setMargins(0, dp(3), dp(6), 0)
             holder.view.addView(hint, params)
         }
-        holder.view.setOnTouchListener(KeyTouch(holder))
         holders.add(holder)
-        return holder.view
+        return holder
+    }
+
+    private fun findHolder(x: Float, y: Float): Holder? {
+        if (rowViews.isEmpty()) return null
+        var bestRow = 0
+        var bestRowDist = Float.MAX_VALUE
+        for (i in rowViews.indices) {
+            val rv = rowViews[i]
+            val d = when {
+                y < rv.top -> rv.top - y
+                y > rv.bottom -> y - rv.bottom
+                else -> 0f
+            }
+            if (d < bestRowDist) {
+                bestRowDist = d
+                bestRow = i
+            }
+        }
+        val list = rowHolders.getOrNull(bestRow) ?: return null
+        var bestHolder: Holder? = null
+        var bestKeyDist = Float.MAX_VALUE
+        for (holder in list) {
+            val v = holder.view
+            val d = when {
+                x < v.left -> v.left - x
+                x > v.right -> x - v.right
+                else -> 0f
+            }
+            if (d < bestKeyDist) {
+                bestKeyDist = d
+                bestHolder = holder
+            }
+        }
+        return bestHolder
     }
 
     private fun refresh() {
@@ -385,77 +437,125 @@ class KeyboardView(
         consumeShift()
     }
 
-    private fun inside(view: View, event: MotionEvent): Boolean =
-        event.x >= 0f && event.x <= view.width && event.y >= 0f && event.y <= view.height
-
-    private inner class KeyTouch(private val holder: Holder) : View.OnTouchListener {
-        private var longFired = false
-        private var cancelled = false
-        private var lastX = 0f
-        private val repeats = holder.key.kind == Kind.BACKSPACE ||
+    private inner class PointerState(val holder: Holder) {
+        var longFired = false
+        var cancelled = false
+        var lastRawX = 0f
+        val repeats = holder.key.kind == Kind.BACKSPACE ||
             holder.key.kind == Kind.LEFT ||
             holder.key.kind == Kind.RIGHT
 
-        private val longRunnable = Runnable {
+        val longRunnable = Runnable {
             longFired = true
             if (holder.key.popup.isNotEmpty()) {
                 showPopup(holder)
-                popup?.post { highlight(lastX) }
+                popup?.post { highlight(lastRawX) }
             } else {
                 service.commit(holder.key.hint)
                 consumeShift()
             }
         }
 
-        private val repeatRunnable = object : Runnable {
+        val repeatRunnable = object : Runnable {
             override fun run() {
                 perform(holder.key)
                 ui.postDelayed(this, 50)
             }
         }
+    }
+
+    private inner class HitboxTouch : View.OnTouchListener {
+        private val pointers = mutableMapOf<Int, PointerState>()
+
+        private fun rawXOf(event: MotionEvent, index: Int): Float {
+            val pos = IntArray(2)
+            rowsHost.getLocationOnScreen(pos)
+            return pos[0] + event.getX(index)
+        }
+
+        private fun startPointer(id: Int, x: Float, y: Float, rawX: Float) {
+            dismissPopup()
+            val holder = findHolder(x, y) ?: return
+            val state = PointerState(holder)
+            state.lastRawX = rawX
+            pointers[id] = state
+            holder.view.isPressed = true
+            if (state.repeats) {
+                perform(holder.key)
+                ui.postDelayed(state.repeatRunnable, 400)
+            } else if (holder.key.hint.isNotEmpty() || holder.key.popup.isNotEmpty()) {
+                ui.postDelayed(state.longRunnable, ViewConfiguration.getLongPressTimeout().toLong())
+            }
+        }
+
+        private fun stopState(state: PointerState) {
+            ui.removeCallbacks(state.longRunnable)
+            ui.removeCallbacks(state.repeatRunnable)
+            if (pointers.values.none { it !== state && it.holder === state.holder }) {
+                state.holder.view.isPressed = false
+            }
+        }
+
+        private fun finishPointer(id: Int, rawX: Float) {
+            val state = pointers.remove(id) ?: return
+            stopState(state)
+            if (!state.cancelled) {
+                if (state.longFired) {
+                    if (popup != null) pick(rawX)
+                } else if (!state.repeats) {
+                    perform(state.holder.key)
+                }
+            }
+        }
+
+        fun clearAll() {
+            val copy = pointers.values.toList()
+            pointers.clear()
+            for (state in copy) {
+                ui.removeCallbacks(state.longRunnable)
+                ui.removeCallbacks(state.repeatRunnable)
+                state.holder.view.isPressed = false
+            }
+        }
 
         override fun onTouch(view: View, event: MotionEvent): Boolean {
-            lastX = event.rawX
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    dismissPopup()
-                    longFired = false
-                    cancelled = false
-                    view.isPressed = true
-                    if (repeats) {
-                        perform(holder.key)
-                        ui.postDelayed(repeatRunnable, 400)
-                    } else if (holder.key.hint.isNotEmpty() || holder.key.popup.isNotEmpty()) {
-                        ui.postDelayed(longRunnable, ViewConfiguration.getLongPressTimeout().toLong())
-                    }
+                    val idx = event.actionIndex
+                    startPointer(event.getPointerId(idx), event.getX(idx), event.getY(idx), rawXOf(event, idx))
+                }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    val idx = event.actionIndex
+                    startPointer(event.getPointerId(idx), event.getX(idx), event.getY(idx), rawXOf(event, idx))
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (longFired && popup != null) {
-                        highlight(event.rawX)
-                    } else if (!cancelled && !inside(view, event)) {
-                        cancelled = true
-                        stop(view)
-                    }
-                }
-                MotionEvent.ACTION_UP -> {
-                    stop(view)
-                    if (!cancelled) {
-                        if (longFired) {
-                            if (popup != null) pick(event.rawX)
-                        } else if (!repeats) {
-                            perform(holder.key)
+                    for (i in 0 until event.pointerCount) {
+                        val id = event.getPointerId(i)
+                        val state = pointers[id] ?: continue
+                        val rawX = rawXOf(event, i)
+                        state.lastRawX = rawX
+                        if (state.longFired && popup != null) {
+                            highlight(rawX)
+                        } else if (!state.cancelled) {
+                            val hit = findHolder(event.getX(i), event.getY(i))
+                            if (hit !== state.holder) {
+                                state.cancelled = true
+                                stopState(state)
+                            }
                         }
                     }
                 }
-                MotionEvent.ACTION_CANCEL -> stop(view)
+                MotionEvent.ACTION_POINTER_UP -> {
+                    val idx = event.actionIndex
+                    finishPointer(event.getPointerId(idx), rawXOf(event, idx))
+                }
+                MotionEvent.ACTION_UP -> {
+                    val idx = event.actionIndex
+                    finishPointer(event.getPointerId(idx), rawXOf(event, idx))
+                }
+                MotionEvent.ACTION_CANCEL -> clearAll()
             }
             return true
-        }
-
-        private fun stop(view: View) {
-            view.isPressed = false
-            ui.removeCallbacks(longRunnable)
-            ui.removeCallbacks(repeatRunnable)
         }
     }
 }
