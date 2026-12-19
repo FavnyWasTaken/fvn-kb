@@ -4,7 +4,7 @@
 
 **A minimal Android tablet keyboard styled after Gboard — zero bloat, zero internet, zero nonsense.**
 
-![APK Size](https://img.shields.io/badge/APK-~166%20KB-A8C8FB?style=for-the-badge&logo=android&logoColor=1E1F21)
+![APK Size](https://img.shields.io/badge/APK-~162%20KB-A8C8FB?style=for-the-badge&logo=android&logoColor=1E1F21)
 ![Languages](https://img.shields.io/badge/Languages-RU%20%7C%20EN-38393B?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-454746?style=for-the-badge)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Pure%20SDK-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
